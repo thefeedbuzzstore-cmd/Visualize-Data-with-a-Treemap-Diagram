@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.freecodecamp.org/testable-projects-fcc/v1/bundle.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+text-align:center;
+}
+
+#title{
+font-size:26px;
+margin-top:20px;
+}
+
+#description{
+margin-bottom:20px;
+}
+
+#tooltip{
+position:absolute;
+background:white;
+padding:8px;
+border:1px solid black;
+border-radius:4px;
+visibility:hidden;
+}
+
+.tile{
+stroke:white;
+}
+
+.legend-item{
+stroke:black;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2 id="title">Video Game Sales</h2>
+
+<p id="description">
+Top 100 Most Sold Video Games Grouped by Platform
+</p>
+
+<div id="tooltip"></div>
+
+<script>
+
+const url =
+"https://cdn.freecodecamp.org/testable-projects-fcc/data/tree_map/video-game-sales-data.json"
+
+const width = 1000
+const height = 600
+
+const svg = d3.select("body")
+.append("svg")
+.attr("width",width)
+.attr("height",height)
+
+fetch(url)
+.then(res=>res.json())
+.then(data=>{
+
+const root = d3.hierarchy(data)
+.sum(d=>d.value)
+.sort((a,b)=>b.value-a.value)
+
+d3.treemap()
+.size([width,height])
+.padding(1)(root)
+
+const categories = root.leaves().map(d=>d.data.category)
+
+const color = d3.scaleOrdinal()
+.domain(categories)
+.range(d3.schemeCategory10)
+
+svg.selectAll("rect")
+.data(root.leaves())
+.enter()
+.append("rect")
+.attr("class","tile")
+.attr("data-name",d=>d.data.name)
+.attr("data-category",d=>d.data.category)
+.attr("data-value",d=>d.data.value)
+.attr("x",d=>d.x0)
+.attr("y",d=>d.y0)
+.attr("width",d=>d.x1-d.x0)
+.attr("height",d=>d.y1-d.y0)
+.attr("fill",d=>color(d.data.category))
+
+.on("mouseover",(event,d)=>{
+
+d3.select("#tooltip")
+.style("visibility","visible")
+.html(
+d.data.name+
+"<br>Category: "+d.data.category+
+"<br>Value: "+d.data.value
+)
+.attr("data-value",d.data.value)
+.style("left",(event.pageX+10)+"px")
+.style("top",(event.pageY-20)+"px")
+
+})
+
+.on("mouseout",()=>{
+d3.select("#tooltip").style("visibility","hidden")
+})
+
+svg.selectAll("text")
+.data(root.leaves())
+.enter()
+.append("text")
+.attr("x",d=>d.x0+5)
+.attr("y",d=>d.y0+20)
+.text(d=>d.data.name)
+.attr("font-size","10px")
+.attr("fill","black")
+
+const legend = svg.append("g")
+.attr("id","legend")
+.attr("transform","translate(0,550)")
+
+const uniqueCategories = [...new Set(categories)]
+
+legend.selectAll("rect")
+.data(uniqueCategories)
+.enter()
+.append("rect")
+.attr("class","legend-item")
+.attr("x",(d,i)=>i*120)
+.attr("width",18)
+.attr("height",18)
+.attr("fill",d=>color(d))
+
+legend.selectAll("text")
+.data(uniqueCategories)
+.enter()
+.append("text")
+.attr("x",(d,i)=>i*120+22)
+.attr("y",14)
+.text(d=>d)
+.attr("font-size","12px")
+
+})
+
+</script>
+
+</body>
+</html>
